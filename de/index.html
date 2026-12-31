@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f0f17">
+<title>The Vault – Spielgeldbank</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    color:#ebe9f5;
+    background:#0f0f17 radial-gradient(900px 480px at 50% -10%, #241f45 0%, #0f0f17 62%);
+    background-attachment:fixed;
+    min-height:100dvh;
+    -webkit-font-smoothing:antialiased;
+    -webkit-tap-highlight-color:transparent;
+    -webkit-text-size-adjust:100%;
+    overflow-x:hidden;
+    overscroll-behavior:none;
+  }
+  body.modal{overflow:hidden}
+
+  .wrap{max-width:980px;margin:0 auto;padding:16px 14px calc(26px + env(safe-area-inset-bottom))}
+
+  header{position:relative}
+  header h1{margin:0;font-size:22px;letter-spacing:-.02em}
+  .sub{margin:5px 0 12px;color:#9b98b8;font-size:13px;line-height:1.4}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+
+  .btn{
+    min-height:44px;
+    background:#1c1b29;border:1px solid #2e2c42;color:#ebe9f5;
+    padding:10px 14px;border-radius:12px;cursor:pointer;font-size:14px;font-family:inherit;
+    transition:background .12s,border-color .12s,opacity .12s;
+    touch-action:manipulation;
+  }
+  .btn:hover{background:#242235}
+  .btn:active{background:#2a2840}
+  .btn:disabled{opacity:.4;cursor:default}
+  .btn.primary{background:#6d4aff;border-color:#6d4aff;color:#fff;font-weight:600}
+  .btn.primary:hover{background:#7d5dff}
+  .btn.danger{background:#2a1a22;border-color:#4a2530;color:#ff7675}
+
+  .layout{display:grid;grid-template-columns:1fr;gap:14px;align-items:start}
+  @media (min-width:880px){ .layout{grid-template-columns:1fr 280px} }
+
+  .table{
+    background:rgba(28,27,41,.55);
+    border:1px solid #26243a;
+    border-radius:20px;
+    padding:14px;
+  }
+
+  /* ---------- Bank ---------- */
+  .bank{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:14px 16px;margin-bottom:12px;
+    border-radius:16px;
+    background:linear-gradient(150deg,#ffe9a8,#ffc93c);
+    border:1px solid #d9a600;
+    color:#191400;
+    box-shadow:0 8px 26px rgba(255,201,60,.14);
+    cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;
+    -webkit-touch-callout:none;
+    transition:transform .12s,border-color .12s,box-shadow .12s,opacity .12s;
+  }
+  .bank .bank-left{display:flex;flex-direction:column;gap:1px}
+  .bank-title{font-weight:800;font-size:15px}
+  .bank-hint{font-size:11px;opacity:.65}
+  .bank-money{font-size:32px;font-weight:800;line-height:1}
+
+  /* ---------- Hinweiszeile ---------- */
+  .hint{
+    margin:0 0 12px;padding:9px 12px;border-radius:11px;
+    font-size:12.5px;color:#8c89a8;background:#15141f;border:1px solid #26243a;
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+  }
+  .hint.active{color:#d7d4ee;border-color:#3d3866;background:#1a1830}
+  .hint b{color:#fff}
+  .hint-cancel{
+    flex:0 0 auto;background:transparent;border:1px solid #3d3866;color:#b9b6d6;
+    border-radius:8px;padding:4px 9px;font-size:12px;cursor:pointer;font-family:inherit;
+  }
+
+  /* ---------- Spieler ---------- */
+  .players{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+  .empty{display:none;text-align:center;color:#8c89a8;font-size:14px;margin:22px 0}
+  .empty.on{display:block}
+
+  .card{
+    position:relative;border:1px solid #2b2941;border-radius:18px;
+    cursor:grab;user-select:none;-webkit-user-select:none;
+    touch-action:none;
+    -webkit-touch-callout:none;
+    transition:transform .12s,border-color .12s,box-shadow .12s,opacity .12s;
+  }
+  .player{
+    padding:14px 12px 13px;
+    background:#1a1927;
+    background:linear-gradient(180deg,color-mix(in srgb,var(--c) 20%,#1a1927),#16151f 72%);
+  }
+  .card.selected{border-color:var(--c);box-shadow:0 0 0 2px var(--c),0 10px 26px rgba(0,0,0,.45)}
+  .card.dragging{opacity:.35}
+  .card.hover{transform:translateY(-3px) scale(1.02);border-color:#6d4aff;box-shadow:0 0 0 2px #6d4aff,0 12px 28px rgba(109,74,255,.35)}
+  .table.has-selection .card:not(.selected){border-color:#4a4870}
+
+  .avatar{
+    width:44px;height:44px;border-radius:50%;margin:0 auto 8px;
+    display:grid;place-items:center;background:var(--c,#6d4aff);color:#111;
+    font-weight:800;font-size:19px;
+  }
+  .name{
+    font-weight:700;font-size:14.5px;text-align:center;
+    overflow-wrap:anywhere;line-height:1.25;
+  }
+  .bal{text-align:center;font-size:19px;font-weight:800;margin-top:4px;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+  .debt{color:#ff7675;font-size:11px;text-align:center;margin-top:2px;font-weight:600}
+
+  .edit{
+    position:absolute;top:0;right:0;width:38px;height:38px;
+    border:none;background:transparent;color:#8c89a8;
+    font-size:14px;cursor:pointer;display:grid;place-items:center;font-family:inherit;
+    border-radius:0 18px 0 12px;
+  }
+  .edit:hover{color:#fff;background:rgba(255,255,255,.06)}
+
+  /* ---------- Verlauf ---------- */
+  .logpanel{
+    background:rgba(28,27,41,.55);border:1px solid #26243a;border-radius:20px;padding:14px;
+  }
+  .logpanel h2{margin:0 0 10px;font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:#8c89a8;font-weight:700}
+  #log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px;max-height:300px;overflow:auto}
+  @media (min-width:880px){ #log{max-height:420px} }
+  #log li{display:flex;gap:8px;align-items:center;font-size:13px;background:#191826;border:1px solid #26243a;border-radius:10px;padding:8px 10px}
+  #log li.none{color:#6f6c8a;justify-content:center;background:transparent;border:none}
+  .log-time{color:#6f6c8a;font-size:11px;flex:0 0 auto;font-variant-numeric:tabular-nums}
+  .log-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .log-text b{font-weight:600}
+  .log-amt{font-weight:700;color:#8ef2c9;font-variant-numeric:tabular-nums;flex:0 0 auto}
+
+  /* ---------- Ghost beim Ziehen ---------- */
+  .ghost{
+    position:fixed;left:0;top:0;z-index:150;pointer-events:none;
+    transform:translate(-50%,-140%) scale(.9);opacity:0;
+    transition:opacity .1s,transform .1s;
+    background:#6d4aff;color:#fff;font-weight:700;font-size:13px;
+    padding:6px 12px;border-radius:999px;
+    box-shadow:0 10px 24px rgba(109,74,255,.45);
+    max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .ghost.on{opacity:1;transform:translate(-50%,-150%) scale(1)}
+
+  /* ---------- Sheets ---------- */
+  .overlay{
+    position:fixed;inset:0;z-index:200;background:rgba(8,8,12,.72);
+    -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+    display:none;
+  }
+  .overlay.on{display:flex;align-items:flex-end;justify-content:center}
+  .sheet{
+    width:100%;max-width:440px;
+    background:#191826;border:1px solid #2e2c42;border-bottom:none;
+    border-radius:22px 22px 0 0;
+    padding:18px 16px calc(16px + env(safe-area-inset-bottom));
+    box-shadow:0 -20px 60px rgba(0,0,0,.6);
+    animation:up .18s ease;
+  }
+  @keyframes up{from{transform:translateY(26px);opacity:0}to{transform:none;opacity:1}}
+  @media (min-width:640px){
+    .overlay.on{align-items:center}
+    .sheet{border-radius:22px;border-bottom:1px solid #2e2c42;padding-bottom:18px}
+  }
+
+  .sheet h3{margin:0 0 4px;font-size:17px;text-align:center}
+  .tx-name{font-weight:700}
+  .tx-arrow{color:#8c89a8;margin:0 2px}
+  .sheet-info{margin:0 0 14px;text-align:center;font-size:12.5px;color:#8c89a8}
+
+  .amount-row{
+    display:flex;align-items:center;gap:6px;justify-content:center;
+    background:#111019;border:1px solid #2e2c42;border-radius:14px;padding:6px 16px;
+    margin-bottom:12px;
+  }
+  .amount-row:focus-within{border-color:#6d4aff}
+  .amount-row input{
+    flex:1;min-width:0;background:transparent;border:none;outline:none;
+    color:#fff;font-size:32px;font-weight:800;font-family:inherit;
+    text-align:right;font-variant-numeric:tabular-nums;padding:6px 0;
+  }
+  .amount-row input::placeholder{color:#4a4870}
+  .cur{color:#8c89a8;font-size:20px;font-weight:700}
+
+  .quick{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:4px}
+  .quick button{
+    flex:1 1 60px;min-height:40px;padding:8px 4px;border-radius:10px;
+    border:1px solid #2e2c42;background:#1e1d2c;color:#cfcde3;
+    cursor:pointer;font-size:13.5px;font-family:inherit;touch-action:manipulation;
+    font-variant-numeric:tabular-nums;
+  }
+  .quick button:active{background:#2a2840}
+  .quick button.all{background:#262043;border-color:#3d3866;color:#cfc4ff}
+  .quick button.reset{background:#221a22;border-color:#43303a;color:#ff9a9a}
+
+  .err{color:#ff7675;font-size:13px;min-height:18px;margin:10px 2px 0}
+
+  .sheet-actions{display:flex;gap:8px;margin-top:6px}
+  .sheet-actions .btn{flex:1}
+  .sheet-actions .btn.primary{flex:1.5}
+
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:12px;color:#8c89a8;margin:0 2px 6px;text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+  .field input{
+    width:100%;background:#111019;border:1px solid #2e2c42;border-radius:12px;
+    padding:12px 14px;color:#fff;font-size:17px;font-family:inherit;outline:none;
+  }
+  .field input:focus{border-color:#6d4aff}
+
+  .chipbar{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 12px}
+  .chipbar button{
+    flex:1 1 auto;min-height:40px;padding:8px 12px;border-radius:10px;
+    border:1px solid #3d3866;background:#221f3a;color:#cfc4ff;
+    cursor:pointer;font-size:13px;font-family:inherit;touch-action:manipulation;
+  }
+  .chipbar button:active{background:#2c2850}
+
+  .lang{position:absolute;top:4px;right:0;font-size:12px;color:#8c89a8;text-decoration:none;border:1px solid #2e2c42;border-radius:8px;padding:4px 8px}
+  .lang:hover{color:#fff;border-color:#4a4870}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="lang" href="../index.html">English</a>
+    <h1>🏦 The Vault</h1>
+    <p class="sub">Spieler hinzufügen, antippen zum Auswählen – dann Ziel antippen oder Karte rüberziehen.</p>
+    <div class="actions">
+      <button class="btn primary" id="addPlayer" type="button">＋ Spieler</button>
+      <button class="btn" id="presetsBtn" type="button">⚙ Beträge</button>
+      <button class="btn" id="undo" type="button" disabled>↩ Rückgängig</button>
+      <button class="btn" id="reset" type="button">Neues Spiel</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="table" id="table">
+      <div class="bank card" id="bank" data-id="bank">
+        <div class="bank-left">
+          <div class="bank-title">Bank</div>
+          <div class="bank-hint">unendlich Geld</div>
+        </div>
+        <div class="bank-money">∞</div>
+      </div>
+
+      <div class="hint" id="hint"></div>
+
+      <div class="players" id="players"></div>
+      <p class="empty" id="empty">Noch keine Spieler – tippe oben auf „＋ Spieler“.</p>
+    </section>
+
+    <aside class="logpanel">
+      <h2>Verlauf</h2>
+      <ul id="log"></ul>
+    </aside>
+  </main>
+</div>
+
+<div class="ghost" id="ghost"></div>
+
+<!-- Überweisung -->
+<div class="overlay" id="txOverlay">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <h3 id="txTitle"></h3>
+    <p class="sheet-info" id="txInfo"></p>
+    <div class="amount-row">
+      <input id="txAmount" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="0">
+      <span class="cur">€</span>
+    </div>
+    <div class="quick" id="txQuick"></div>
+    <p class="err" id="txErr"></p>
+    <div class="sheet-actions">
+      <button class="btn" id="txCancel" type="button">Abbrechen</button>
+      <button class="btn primary" id="txOk" type="button">Überweisen</button>
+    </div>
+  </div>
+</div>
+
+<!-- Schnellbeträge -->
+<div class="overlay" id="presetOverlay">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <h3 style="margin-bottom:6px">Schnellbeträge</h3>
+    <p class="sheet-info">Passend zu den Geldscheinen des Spiels – oder eigene Werte</p>
+    <div class="chipbar" id="presetSets"></div>
+    <div class="field">
+      <label for="presetInput">Beträge (€)</label>
+      <input id="presetInput" type="text" autocomplete="off" placeholder="1, 5, 10, 20, 50, 100, 500">
+    </div>
+    <p class="err" id="presetErr"></p>
+    <div class="sheet-actions">
+      <button class="btn" id="presetCancel" type="button">Abbrechen</button>
+      <button class="btn primary" id="presetSave" type="button">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<!-- Spieler bearbeiten -->
+<div class="overlay" id="editOverlay">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <h3 style="margin-bottom:14px">Spieler bearbeiten</h3>
+    <div class="field">
+      <label for="edName">Name</label>
+      <input id="edName" type="text" autocomplete="off" maxlength="24">
+    </div>
+    <div class="field">
+      <label for="edBal">Kontostand (€)</label>
+      <input id="edBal" type="text" inputmode="decimal" autocomplete="off">
+    </div>
+    <div class="sheet-actions" style="margin-top:14px">
+      <button class="btn danger" id="edDelete" type="button">Entfernen</button>
+      <button class="btn" id="edCancel" type="button">Abbrechen</button>
+      <button class="btn primary" id="edSave" type="button">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  var KEY = 'the-vault-de-v1';
+  var COLORS = ['#6d4aff','#00b894','#e17055','#0984e3','#fdcb6e','#e84393','#00cec9','#ff7675','#55efc4','#a29bfe'];
+  var START = 1500;
+
+  /* Geldscheine: Monopoly (D/Mark & Euro) = 1, 5, 10, 20, 50, 100, 500 */
+  var DEFAULT_PRESETS = [1, 5, 10, 20, 50, 100, 500];
+
+  /* Fertige Sätze für den Beträge-Dialog */
+  var PRESET_SETS = [
+    { label: 'Monopoly (€)',    vals: [1, 5, 10, 20, 50, 100, 500] },
+    { label: 'Öl für uns alle', vals: [1000, 5000, 10000, 50000, 100000, 200000, 500000] },
+    { label: 'Große Beträge',   vals: [10000, 50000, 100000, 500000, 1000000] }
+  ];
+
+  var $ = function(s){ return document.querySelector(s); };
+
+  var state = loadState() || { players: [], nextId: 1, log: [], undo: [], txId: 1, presets: DEFAULT_PRESETS.slice() };
+  var selected = null;
+  var drag = null;
+  var pending = null;
+  var editing = null;
+
+  /* ---------- storage ---------- */
+
+  function normId(v){ return v === 'bank' ? 'bank' : Number(v); }
+
+  function normPresets(arr){
+    if(!Array.isArray(arr)) arr = DEFAULT_PRESETS;
+    var out = [], seen = {};
+    arr.forEach(function(v){
+      var n = Number(v);
+      if(!isFinite(n) || n <= 0 || n > 1e9) return;
+      n = Math.round(n * 100) / 100;
+      if(seen[n]) return;
+      seen[n] = 1;
+      out.push(n);
+    });
+    if(!out.length) out = DEFAULT_PRESETS.slice();
+    return out.slice(0, 12);
+  }
+
+  function loadState(){
+    try{
+      var raw = localStorage.getItem(KEY);
+      if(!raw) return null;
+      var s = JSON.parse(raw);
+      if(!s || !Array.isArray(s.players)) return null;
+      s.players.forEach(function(p){
+        p.id = Number(p.id);
+        p.balance = Number(p.balance) || 0;
+        if(typeof p.name !== 'string' || !p.name) p.name = 'Spieler';
+      });
+      var maxId = s.players.reduce(function(m, p){ return Math.max(m, p.id); }, 0);
+      s.nextId = Number(s.nextId) || (maxId + 1);
+      if(s.nextId <= maxId) s.nextId = maxId + 1;
+      s.log = (s.log || []).map(function(e){ e.fromId = normId(e.fromId); e.toId = normId(e.toId); e.amount = Number(e.amount) || 0; return e; });
+      s.undo = (s.undo || []).map(function(u){ u.fromId = normId(u.fromId); u.toId = normId(u.toId); u.amount = Number(u.amount) || 0; return u; });
+      s.txId = Number(s.txId) || 1;
+
+      /* alte Standard-Werte (50/100/200/500) einmalig auf Monopoly-Scheine umstellen */
+      if(s.presets && String(s.presets.join(',')) === '50,100,200,500') s.presets = DEFAULT_PRESETS.slice();
+
+      s.presets = normPresets(s.presets);
+      return s;
+    }catch(e){ return null; }
+  }
+  function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+
+  /* ---------- helpers ---------- */
+
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+  function fmtNum(n){
+    var v = Number(n); if(!isFinite(v)) v = 0;
+    try{ return v.toLocaleString('de-DE', { maximumFractionDigits: 2 }); }
+    catch(e){ return String(v); }
+  }
+  function parseNum(v){
+    if(v === null || v === undefined) return null;
+    var s = String(v).replace(/[^\d,.\-]/g, '').replace(/\./g, '').replace(',', '.');
+    if(s === '' || s === '-' || s === '.') return null;
+    var n = Number(s);
+    return isFinite(n) ? n : null;
+  }
+  /* Live-Formatierung: "150000" -> "150.000", "1500,5" -> "1.500,5" */
+  function formatLive(raw){
+    var s = String(raw === null || raw === undefined ? '' : raw).replace(/[^\d,]/g, '');
+    if(s === '') return '';
+    var parts = s.split(',');
+    var intPart = parts[0].replace(/^0+(?=\d)/, '');
+    var decPart = parts.length > 1 ? parts.slice(1).join('').slice(0, 2) : null;
+
+    var intFmt = '';
+    if(intPart !== ''){
+      try{ intFmt = Number(intPart).toLocaleString('de-DE'); }
+      catch(e){ intFmt = intPart; }
+    }
+    if(decPart === null) return intFmt;
+    return intFmt + ',' + decPart;
+  }
+  /* Zahl -> Anzeige im Eingabefeld */
+  function fmtInput(n){
+    if(n === null || n === undefined || !isFinite(Number(n))) return '';
+    var v = Math.round(Number(n) * 100) / 100;
+    try{ return v.toLocaleString('de-DE', { maximumFractionDigits: 2 }); }
+    catch(e){ return String(v); }
+  }
+
+  function player(id){
+    var n = Number(id);
+    for(var i = 0; i < state.players.length; i++){
+      if(state.players[i].id === n) return state.players[i];
+    }
+    return null;
+  }
+  function nameOf(id){ var p = player(id); return p ? p.name : (id === 'bank' ? 'Bank' : '?'); }
+  function colorOf(id){
+    var n = Number(id);
+    for(var i = 0; i < state.players.length; i++){
+      if(state.players[i].id === n) return COLORS[i % COLORS.length];
+    }
+    return '#ffc93c';
+  }
+  function buzz(ms){ try{ if(navigator.vibrate) navigator.vibrate(ms); }catch(e){} }
+
+  /* ---------- render ---------- */
+
+  function render(){
+    var wrap = $('#players');
+    wrap.innerHTML = '';
+
+    state.players.forEach(function(p, i){
+      var el = document.createElement('div');
+      el.className = 'card player' + (selected === p.id ? ' selected' : '');
+      el.dataset.id = String(p.id);
+      el.style.setProperty('--c', COLORS[i % COLORS.length]);
+      var letter = (p.name || '?').trim().charAt(0).toUpperCase() || '?';
+      el.innerHTML =
+        '<button class="edit" type="button" aria-label="Spieler bearbeiten">✎</button>' +
+        '<div class="avatar">' + esc(letter) + '</div>' +
+        '<div class="name">' + esc(p.name) + '</div>' +
+        '<div class="bal">' + esc(fmtNum(p.balance)) + ' €</div>' +
+        (p.balance < 0 ? '<div class="debt">im Minus</div>' : '');
+      wrap.appendChild(el);
+    });
+
+    $('#empty').classList.toggle('on', state.players.length === 0);
+    $('#undo').disabled = state.undo.length === 0;
+    $('#table').classList.toggle('has-selection', selected !== null);
+    updateHint();
+    renderLog();
+  }
+
+  function updateHint(){
+    var h = $('#hint');
+    if(selected !== null && player(selected)){
+      h.innerHTML = '<span><b>' + esc(nameOf(selected)) + '</b> ausgewählt – tippe auf ein Ziel oder ziehe die Karte rüber.</span>' +
+                    '<button class="hint-cancel" type="button">Abbrechen</button>';
+      h.classList.add('active');
+    } else {
+      h.textContent = 'Tippe einen Spieler an, dann ein Ziel – oder ziehe eine Karte auf ein Ziel.';
+      h.classList.remove('active');
+    }
+  }
+
+  function renderLog(){
+    var ul = $('#log');
+    if(!state.log.length){
+      ul.innerHTML = '<li class="none">Noch keine Überweisungen.</li>';
+      return;
+    }
+    ul.innerHTML = state.log.map(function(e){
+      var time = '';
+      try{ time = new Date(e.t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); }catch(err){}
+      return '<li>' +
+        '<span class="log-time">' + esc(time) + '</span>' +
+        '<span class="log-text"><b>' + esc(nameOf(e.fromId)) + '</b> → <b>' + esc(nameOf(e.toId)) + '</b></span>' +
+        '<span class="log-amt">' + esc(fmtNum(e.amount)) + ' €</span>' +
+      '</li>';
+    }).join('');
+  }
+
+  /* ---------- Spieler ---------- */
+
+  function addPlayer(){
+    var p = { id: state.nextId++, name: 'Spieler ' + (state.players.length + 1), balance: START };
+    state.players.push(p);
+    save();
+    render();
+    openEdit(p.id);
+  }
+
+  /* ---------- Drag & Drop + Tap-Tap ---------- */
+
+  var ghost = $('#ghost');
+
+  function stopDrag(){
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onUp);
+    window.removeEventListener('pointercancel', onCancel);
+    ghost.classList.remove('on');
+    var cards = document.querySelectorAll('.card');
+    for(var i = 0; i < cards.length; i++) cards[i].classList.remove('dragging', 'hover');
+  }
+
+  document.addEventListener('pointerdown', function(e){
+    if(document.querySelector('.overlay.on')) return;
+    if(e.pointerType === 'mouse' && e.button !== 0) return;
+    if(e.target.closest('button')) return;
+
+    var card = e.target.closest('.card');
+    if(!card){
+      if(selected !== null){ selected = null; render(); }
+      return;
+    }
+
+    drag = { id: normId(card.dataset.id), el: card, sx: e.clientX, sy: e.clientY, started: false, target: null };
+    window.addEventListener('pointermove', onMove, { passive: false });
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
+  });
+
+  function onMove(e){
+    if(!drag) return;
+
+    if(!drag.started){
+      var dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+      if(dx*dx + dy*dy < 100) return;              /* 10px Schwelle */
+      drag.started = true;
+      drag.el.classList.add('dragging');
+      ghost.textContent = nameOf(drag.id);
+      ghost.classList.add('on');
+      buzz(8);
+    }
+
+    if(e.cancelable) e.preventDefault();
+    ghost.style.left = e.clientX + 'px';
+    ghost.style.top  = e.clientY + 'px';
+
+    var under = document.elementFromPoint(e.clientX, e.clientY);
+    var t = under && under.closest ? under.closest('.card') : null;
+    var tid = t ? normId(t.dataset.id) : null;
+    if(tid === drag.id) tid = null;
+
+    if(tid !== drag.target){
+      drag.target = tid;
+      var all = document.querySelectorAll('.card.hover');
+      for(var i = 0; i < all.length; i++) all[i].classList.remove('hover');
+      if(tid !== null && t) t.classList.add('hover');
+    }
+  }
+
+  function onUp(){
+    stopDrag();
+    if(!drag) return;
+    var d = drag; drag = null;
+
+    if(d.started){
+      if(d.target !== null){
+        selected = null;
+        render();
+        openTransfer(d.id, d.target);
+      }
+      return;
+    }
+
+    /* kein Drag = Tipp */
+    if(selected === d.id){ selected = null; render(); return; }
+    if(selected !== null){ var from = selected; selected = null; render(); openTransfer(from, d.id); return; }
+    selected = d.id; render();
+  }
+
+  function onCancel(){
+    stopDrag();
+    drag = null;
+  }
+
+  /* ---------- Betragsfeld ---------- */
+
+  var amountEl = $('#txAmount');
+
+  function getAmount(){
+    var n = parseNum(amountEl.value);
+    return n === null ? 0 : n;
+  }
+  function setAmount(n){
+    var v = Math.round(n * 100) / 100;
+    amountEl.value = v === 0 ? '0' : fmtInput(v);
+  }
+  function addAmount(delta){
+    setAmount(Math.round((getAmount() + delta) * 100) / 100);
+    $('#txErr').textContent = '';
+  }
+
+  amountEl.addEventListener('input', function(){
+    var el = amountEl;
+    var formatted = formatLive(el.value);
+    if(formatted !== el.value) el.value = formatted;
+    $('#txErr').textContent = '';
+    try{ el.setSelectionRange(el.value.length, el.value.length); }catch(e){}
+  });
+
+  /* ---------- Überweisung ---------- */
+
+  function renderQuick(){
+    var quick = $('#txQuick');
+    quick.innerHTML = '';
+
+    /* Reset: Betrag auf 0 */
+    var zero = document.createElement('button');
+    zero.type = 'button';
+    zero.className = 'reset';
+    zero.textContent = '0';
+    zero.title = 'Betrag zurücksetzen';
+    zero.addEventListener('click', function(){ setAmount(0); });
+    quick.appendChild(zero);
+
+    /* Presets addieren sich auf */
+    state.presets.forEach(function(v){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = '+' + fmtNum(v);
+      b.addEventListener('click', function(){ addAmount(v); });
+      quick.appendChild(b);
+    });
+
+    if(pending && pending.from !== 'bank'){
+      var f = player(pending.from);
+      if(f){
+        var all = document.createElement('button');
+        all.type = 'button';
+        all.className = 'all';
+        all.textContent = 'Alles';
+        all.addEventListener('click', function(){
+          setAmount(Math.max(0, f.balance));
+          $('#txErr').textContent = '';
+        });
+        quick.appendChild(all);
+      }
+    }
+  }
+
+  function openTransfer(fromId, toId){
+    fromId = normId(fromId); toId = normId(toId);
+    if(fromId === toId) return;
+    if(fromId !== 'bank' && !player(fromId)) return;
+    if(toId !== 'bank' && !player(toId)) return;
+
+    pending = { from: fromId, to: toId };
+
+    $('#txTitle').innerHTML =
+      '<span class="tx-name" style="color:' + colorOf(fromId) + '">' + esc(nameOf(fromId)) + '</span>' +
+      '<span class="tx-arrow">→</span>' +
+      '<span class="tx-name" style="color:' + colorOf(toId) + '">' + esc(nameOf(toId)) + '</span>';
+
+    var f = player(fromId);
+    $('#txInfo').textContent = f
+      ? 'Kontostand ' + f.name + ': ' + fmtNum(f.balance) + ' €'
+      : 'Die Bank hat unendlich Geld.';
+    $('#txErr').textContent = '';
+
+    renderQuick();
+    setAmount(0);        /* immer mit 0 starten */
+
+    $('#txOverlay').classList.add('on');
+    document.body.classList.add('modal');
+
+    if(window.matchMedia && window.matchMedia('(pointer:fine)').matches){
+      setTimeout(function(){ amountEl.focus(); amountEl.select(); }, 40);
+    }
+  }
+
+  function closeTransfer(){
+    pending = null;
+    $('#txOverlay').classList.remove('on');
+    document.body.classList.remove('modal');
+  }
+
+  function confirmTransfer(){
+    if(!pending) return;
+    var amt = parseNum(amountEl.value);
+    if(amt === null || amt <= 0){
+      $('#txErr').textContent = 'Bitte einen Betrag größer als 0 eingeben.';
+      return;
+    }
+    amt = Math.round(amt * 100) / 100;
+    doTransfer(pending.from, pending.to, amt);
+    closeTransfer();
+    buzz(14);
+  }
+
+  function doTransfer(fromId, toId, amount){
+    fromId = normId(fromId); toId = normId(toId);
+    var f = fromId === 'bank' ? null : player(fromId);
+    var t = toId === 'bank' ? null : player(toId);
+    if(fromId !== 'bank' && !f) return;
+    if(toId !== 'bank' && !t) return;
+
+    if(f) f.balance = Math.round((f.balance - amount) * 100) / 100;
+    if(t) t.balance = Math.round((t.balance + amount) * 100) / 100;
+
+    var id = state.txId++;
+    state.undo.push({ id: id, fromId: fromId, toId: toId, amount: amount });
+    if(state.undo.length > 40) state.undo.shift();
+
+    state.log.unshift({ id: id, fromId: fromId, toId: toId, amount: amount, t: Date.now() });
+    if(state.log.length > 100) state.log.pop();
+
+    save();
+    render();
+  }
+
+  function undoLast(){
+    var u = state.undo.pop();
+    if(!u) return;
+    var f = u.fromId === 'bank' ? null : player(u.fromId);
+    var t = u.toId === 'bank' ? null : player(u.toId);
+    if(f) f.balance = Math.round((f.balance + u.amount) * 100) / 100;
+    if(t) t.balance = Math.round((t.balance - u.amount) * 100) / 100;
+
+    state.log = state.log.filter(function(e){ return e.id !== u.id; });
+    save();
+    render();
+  }
+
+  /* ---------- Schnellbeträge ---------- */
+
+  function renderPresetSets(){
+    var bar = $('#presetSets');
+    bar.innerHTML = '';
+    PRESET_SETS.forEach(function(set){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = set.label;
+      b.addEventListener('click', function(){
+        $('#presetInput').value = set.vals.map(fmtNum).join(', ');
+        $('#presetErr').textContent = '';
+      });
+      bar.appendChild(b);
+    });
+  }
+
+  function openPresets(){
+    renderPresetSets();
+    $('#presetInput').value = state.presets.map(fmtNum).join(', ');
+    $('#presetErr').textContent = '';
+    $('#presetOverlay').classList.add('on');
+    document.body.classList.add('modal');
+    setTimeout(function(){ $('#presetInput').focus(); $('#presetInput').select(); }, 40);
+  }
+  function closePresets(){
+    $('#presetOverlay').classList.remove('on');
+    document.body.classList.remove('modal');
+  }
+  function savePresets(){
+    var parts = ($('#presetInput').value || '').split(/[,;\s]+/).filter(Boolean);
+    var vals = [];
+    parts.forEach(function(p){
+      var n = parseNum(p);
+      if(n !== null && n > 0) vals.push(n);
+    });
+    if(!vals.length){
+      $('#presetErr').textContent = 'Bitte mindestens einen Betrag eingeben, z. B. 1, 5, 10, 20, 50, 100, 500.';
+      return;
+    }
+    state.presets = normPresets(vals);
+    save();
+    closePresets();
+  }
+
+  /* ---------- Spieler bearbeiten ---------- */
+
+  function openEdit(id){
+    var p = player(id);
+    if(!p) return;
+    editing = p.id;
+    $('#edName').value = p.name;
+    $('#edBal').value = fmtInput(p.balance);
+    $('#editOverlay').classList.add('on');
+    document.body.classList.add('modal');
+    setTimeout(function(){ $('#edName').focus(); $('#edName').select(); }, 40);
+  }
+
+  function closeEdit(){
+    editing = null;
+    $('#editOverlay').classList.remove('on');
+    document.body.classList.remove('modal');
+  }
+
+  function saveEdit(){
+    var p = player(editing);
+    if(!p) return;
+    var nm = ($('#edName').value || '').replace(/\s+/g, ' ').trim().slice(0, 24) || 'Spieler';
+    var bal = parseNum($('#edBal').value);
+    p.name = nm;
+    if(bal !== null) p.balance = Math.round(bal * 100) / 100;
+    save(); render(); closeEdit();
+  }
+
+  function deleteEdit(){
+    var p = player(editing);
+    if(!p) return;
+    if(!confirm('„' + p.name + '“ wirklich entfernen?')) return;
+    state.players = state.players.filter(function(x){ return x.id !== p.id; });
+    state.undo = state.undo.filter(function(u){ return u.fromId !== p.id && u.toId !== p.id; });
+    if(selected === p.id) selected = null;
+    save(); render(); closeEdit();
+  }
+
+  /* ---------- UI wiring ---------- */
+
+  $('#addPlayer').addEventListener('click', addPlayer);
+  $('#presetsBtn').addEventListener('click', openPresets);
+  $('#undo').addEventListener('click', undoLast);
+
+  $('#reset').addEventListener('click', function(){
+    if(state.players.length && !confirm('Neues Spiel? Alle Spieler und Buchungen werden gelöscht.')) return;
+    state = { players: [], nextId: 1, log: [], undo: [], txId: 1, presets: state.presets.slice() };
+    selected = null;
+    save(); render();
+  });
+
+  $('#players').addEventListener('click', function(e){
+    var b = e.target.closest('.edit');
+    if(!b) return;
+    e.stopPropagation();
+    var card = b.closest('.card');
+    if(card) openEdit(normId(card.dataset.id));
+  });
+
+  $('#hint').addEventListener('click', function(e){
+    if(e.target.closest('.hint-cancel')){ selected = null; render(); }
+  });
+
+  $('#txOk').addEventListener('click', confirmTransfer);
+  $('#txCancel').addEventListener('click', closeTransfer);
+  $('#txOverlay').addEventListener('pointerdown', function(e){ if(e.target === $('#txOverlay')) closeTransfer(); });
+  amountEl.addEventListener('keydown', function(e){
+    if(e.key === 'Enter'){ e.preventDefault(); confirmTransfer(); }
+    if(e.key === 'Escape'){ e.preventDefault(); closeTransfer(); }
+  });
+
+  $('#presetSave').addEventListener('click', savePresets);
+  $('#presetCancel').addEventListener('click', closePresets);
+  $('#presetOverlay').addEventListener('pointerdown', function(e){ if(e.target === $('#presetOverlay')) closePresets(); });
+  $('#presetInput').addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); savePresets(); } });
+
+  $('#edSave').addEventListener('click', saveEdit);
+  $('#edCancel').addEventListener('click', closeEdit);
+  $('#edDelete').addEventListener('click', deleteEdit);
+  $('#editOverlay').addEventListener('pointerdown', function(e){ if(e.target === $('#editOverlay')) closeEdit(); });
+  $('#edName').addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); saveEdit(); } });
+  $('#edBal').addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); saveEdit(); } });
+
+  document.addEventListener('keydown', function(e){
+    if(e.key !== 'Escape') return;
+    if($('#txOverlay').classList.contains('on')) closeTransfer();
+    else if($('#presetOverlay').classList.contains('on')) closePresets();
+    else if($('#editOverlay').classList.contains('on')) closeEdit();
+    else if(selected !== null){ selected = null; render(); }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
