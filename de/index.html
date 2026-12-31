@@ -518,7 +518,7 @@
       return '<li>' +
         '<span class="log-time">' + esc(time) + '</span>' +
         '<span class="log-text"><b>' + esc(nameOf(e.fromId)) + '</b> → <b>' + esc(nameOf(e.toId)) + '</b></span>' +
-        '<span class="log-amt' + (e.toId === 'bank' ? ' out' : (e.fromId !== 'bank' ? ' inner' : '')) + '>' + esc(fmtNum(e.amount)) + ' €</span>' +
+        '<span class="log-amt' + (e.toId === 'bank' ? ' out' : (e.fromId !== 'bank' ? ' inner' : '')) + '">' + esc(fmtNum(e.amount)) + ' €</span>' +
       '</li>';
     }).join('');
   }
