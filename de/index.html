@@ -146,6 +146,7 @@
   .log-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .log-text b{font-weight:600}
   .log-amt{font-weight:700;color:#8ef2c9;font-variant-numeric:tabular-nums;flex:0 0 auto}
+  .log-amt.out{color:#ff7675}
 
   /* ---------- Ghost beim Ziehen ---------- */
   .ghost{
@@ -515,7 +516,7 @@
       return '<li>' +
         '<span class="log-time">' + esc(time) + '</span>' +
         '<span class="log-text"><b>' + esc(nameOf(e.fromId)) + '</b> → <b>' + esc(nameOf(e.toId)) + '</b></span>' +
-        '<span class="log-amt">' + esc(fmtNum(e.amount)) + ' €</span>' +
+        '<span class="log-amt' + (e.toId === 'bank' ? ' out' : '') + '>' + esc(fmtNum(e.amount)) + ' €</span>' +
       '</li>';
     }).join('');
   }
