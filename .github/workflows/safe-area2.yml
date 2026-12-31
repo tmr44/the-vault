@@ -1,0 +1,40 @@
+name: iOS safe area padding 2
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.pwa/trigger2'
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Patch CSS
+        run: |
+          python3 - <<'PY'
+          old = 'padding:calc(16px + env(safe-area-inset-top)) 14px calc(26px + env(safe-area-inset-bottom))'
+          new = 'padding:calc(26px + env(safe-area-inset-top)) 14px calc(26px + env(safe-area-inset-bottom))'
+          for p in ('index.html', 'de/index.html'):
+              s = open(p, encoding='utf-8').read()
+              assert old in s, p
+              s = s.replace(old, new, 1)
+              open(p, 'w', encoding='utf-8').write(s)
+              print('patched', p)
+          sw = open('sw.js', encoding='utf-8').read()
+          sw = sw.replace("var CACHE = 'the-vault-v2';", "var CACHE = 'the-vault-v3';")
+          open('sw.js', 'w', encoding='utf-8').write(sw)
+          print('bumped cache')
+          PY
+      - name: Commit
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          rm -f .pwa/trigger2
+          git add -A
+          git commit -m 'iOS: a bit more top padding; bump service worker cache' || true
+          git push
