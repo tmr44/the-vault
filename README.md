@@ -7,6 +7,16 @@ A tiny bank for board game nights (Monopoly, Oil for Us All, anything with a ban
 - 🇬🇧 **English:** https://tmr44.github.io/the-vault/
 - 🇩🇪 **Deutsch:** https://tmr44.github.io/the-vault/de/
 
+Both are installable PWAs.
+
+## Install as an app
+
+- **iPhone / iPad (Safari):** open the page → Share → *Add to Home Screen*
+- **Android (Chrome):** open the page → menu ⋮ → *Install app* / *Add to Home screen*
+- **Desktop (Chrome/Edge):** install icon in the address bar
+
+After the first load the app works offline (manifest + service worker cache the app shell).
+
 ## Features
 
 - Add players, edit names and balances
@@ -16,9 +26,10 @@ A tiny bank for board game nights (Monopoly, Oil for Us All, anything with a ban
 - Undo, transfer history, new game
 - Saves to localStorage, works on phone and desktop
 
-## Languages
+## Files
 
-- English: [`index.html`](index.html)
-- Deutsch: [`de/index.html`](de/index.html)
-
-Single file each, no build step: open the HTML file in a browser, or serve the folder.
+- `index.html` – English app
+- `de/index.html` – German app
+- `manifest.webmanifest`, `de/manifest.webmanifest` – PWA manifests
+- `sw.js` – service worker (offline cache)
+- `icons/` – app icons (192/512, maskable, apple-touch, favicon)
