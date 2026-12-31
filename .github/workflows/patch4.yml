@@ -1,0 +1,56 @@
+name: patch transfer colors + last start balance
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.pwa/trigger4'
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Patch
+        run: |
+          python3 - <<'PY'
+          for p in ('index.html', 'de/index.html'):
+              s = open(p, encoding='utf-8').read()
+
+              old_span = '<span class="log-amt">'
+              assert s.count(old_span) == 1, (p, s.count(old_span))
+              new_span = "<span class=\"log-amt' + (e.toId === 'bank' ? ' out' : (e.fromId !== 'bank' ? ' inner' : '')) + '\">"
+              s = s.replace(old_span, new_span, 1)
+
+              old_css = '.log-amt{font-weight:700;color:#8ef2c9;font-variant-numeric:tabular-nums;flex:0 0 auto}'
+              assert old_css in s
+              s = s.replace(old_css, old_css + '\n  .log-amt.inner{color:#7d9bff}', 1)
+
+              s = s.replace("var state = loadState() || { players: [], nextId: 1, log: [], undo: [], txId: 1, presets: DEFAULT_PRESETS.slice() };",
+                            "var state = loadState() || { players: [], nextId: 1, log: [], undo: [], txId: 1, presets: DEFAULT_PRESETS.slice(), lastStart: START };", 1)
+              s = s.replace('      s.txId = Number(s.txId) || 1;',
+                            "      s.txId = Number(s.txId) || 1;\n      s.lastStart = (typeof s.lastStart === 'number' && isFinite(s.lastStart) && s.lastStart >= 0) ? s.lastStart : START;", 1)
+              s = s.replace('balance: START };', 'balance: Number(state.lastStart) || 0 };', 1)
+              s = s.replace('    if(bal !== null) p.balance = Math.round(bal * 100) / 100;',
+                            '    if(bal !== null){ p.balance = Math.round(bal * 100) / 100; state.lastStart = p.balance; }', 1)
+              s = s.replace('state = { players: [], nextId: 1, log: [], undo: [], txId: 1, presets: state.presets.slice() };',
+                            'state = { players: [], nextId: 1, log: [], undo: [], txId: 1, presets: state.presets.slice(), lastStart: state.lastStart };', 1)
+
+              open(p, 'w', encoding='utf-8').write(s)
+              print('patched', p)
+          sw = open('sw.js', encoding='utf-8').read()
+          sw = sw.replace("var CACHE = 'the-vault-v4';", "var CACHE = 'the-vault-v5';")
+          open('sw.js', 'w', encoding='utf-8').write(sw)
+          print('bumped cache')
+          PY
+      - name: Commit
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          rm -f .pwa/trigger4
+          git add -A
+          git commit -m 'Player-to-player transfers in blue; reuse last starting balance for new players' || true
+          git push
