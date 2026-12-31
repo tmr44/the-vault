@@ -14,6 +14,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Install Pillow
+        run: python3 -m pip install --quiet --break-system-packages pillow
+
       - name: Generate icons
         run: |
           python3 - <<'PY'
@@ -38,13 +41,17 @@ jobs:
               r2 = r * 0.86
               dc.ellipse([cx - r2, cx - r2, cx + r2, cx + r2], outline=(214, 160, 20, 255), width=max(2, int(S * 0.018)))
               fs = int(r * 1.15)
-              try:
-                  f = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', fs)
-              except Exception:
-                  f = ImageFont.load_default()
-              bbox = dc.textbbox((0, 0), 'V', font=f)
+              font = None
+              for path in ('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
+                           '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf'):
+                  if os.path.exists(path):
+                      font = ImageFont.truetype(path, fs)
+                      break
+              if font is None:
+                  font = ImageFont.load_default()
+              bbox = dc.textbbox((0, 0), 'V', font=font)
               tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
-              dc.text((cx - tw / 2 - bbox[0], cx - th / 2 - bbox[1]), 'V', font=f, fill=(25, 20, 0, 255))
+              dc.text((cx - tw / 2 - bbox[0], cx - th / 2 - bbox[1]), 'V', font=font, fill=(25, 20, 0, 255))
               img.paste(coin, (0, 0), coin)
               return img
           for s in (192, 512):
@@ -52,6 +59,7 @@ jobs:
               make(s, True).save(f'{out}/icon-{s}-maskable.png')
           make(180, False).save(f'{out}/apple-touch-icon.png')
           make(32, False).save(f'{out}/favicon-32.png')
+          print('icons written:', sorted(os.listdir(out)))
           PY
 
       - name: Patch HTML
@@ -91,7 +99,7 @@ jobs:
 
       - name: Commit
         run: |
-          rm -f icons/.probe icons/.probe*
+          rm -f icons/.probe
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -A
