@@ -2,6 +2,13 @@
 
 A tiny bank for board game nights (Monopoly, Oil for Us All, anything with a bank).
 
+## Live
+
+- 🇬🇧 **English:** https://tmr44.github.io/the-vault/
+- 🇩🇪 **Deutsch:** https://tmr44.github.io/the-vault/de/
+
+## Features
+
 - Add players, edit names and balances
 - Transfer money by tapping player → target, or by dragging one card onto another
 - The bank has unlimited money
