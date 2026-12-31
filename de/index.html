@@ -147,6 +147,7 @@
   .log-text b{font-weight:600}
   .log-amt{font-weight:700;color:#8ef2c9;font-variant-numeric:tabular-nums;flex:0 0 auto}
   .log-amt.out{color:#ff7675}
+  .log-amt.inner{color:#7d9bff}
 
   /* ---------- Ghost beim Ziehen ---------- */
   .ghost{
@@ -352,7 +353,7 @@
 
   var $ = function(s){ return document.querySelector(s); };
 
-  var state = loadState() || { players: [], nextId: 1, log: [], undo: [], txId: 1, presets: DEFAULT_PRESETS.slice() };
+  var state = loadState() || { players: [], nextId: 1, log: [], undo: [], txId: 1, presets: DEFAULT_PRESETS.slice(), lastStart: START };
   var selected = null;
   var drag = null;
   var pending = null;
@@ -394,6 +395,7 @@
       s.log = (s.log || []).map(function(e){ e.fromId = normId(e.fromId); e.toId = normId(e.toId); e.amount = Number(e.amount) || 0; return e; });
       s.undo = (s.undo || []).map(function(u){ u.fromId = normId(u.fromId); u.toId = normId(u.toId); u.amount = Number(u.amount) || 0; return u; });
       s.txId = Number(s.txId) || 1;
+      s.lastStart = (typeof s.lastStart === 'number' && isFinite(s.lastStart) && s.lastStart >= 0) ? s.lastStart : START;
 
       /* alte Standard-Werte (50/100/200/500) einmalig auf Monopoly-Scheine umstellen */
       if(s.presets && String(s.presets.join(',')) === '50,100,200,500') s.presets = DEFAULT_PRESETS.slice();
@@ -516,7 +518,7 @@
       return '<li>' +
         '<span class="log-time">' + esc(time) + '</span>' +
         '<span class="log-text"><b>' + esc(nameOf(e.fromId)) + '</b> → <b>' + esc(nameOf(e.toId)) + '</b></span>' +
-        '<span class="log-amt' + (e.toId === 'bank' ? ' out' : '') + '>' + esc(fmtNum(e.amount)) + ' €</span>' +
+        '<span class="log-amt' + (e.toId === 'bank' ? ' out' : (e.fromId !== 'bank' ? ' inner' : '')) + '>' + esc(fmtNum(e.amount)) + ' €</span>' +
       '</li>';
     }).join('');
   }
@@ -524,7 +526,7 @@
   /* ---------- Spieler ---------- */
 
   function addPlayer(){
-    var p = { id: state.nextId++, name: 'Spieler ' + (state.players.length + 1), balance: START };
+    var p = { id: state.nextId++, name: 'Spieler ' + (state.players.length + 1), balance: Number(state.lastStart) || 0 };
     state.players.push(p);
     save();
     render();
@@ -834,7 +836,7 @@
     var nm = ($('#edName').value || '').replace(/\s+/g, ' ').trim().slice(0, 24) || 'Spieler';
     var bal = parseNum($('#edBal').value);
     p.name = nm;
-    if(bal !== null) p.balance = Math.round(bal * 100) / 100;
+    if(bal !== null){ p.balance = Math.round(bal * 100) / 100; state.lastStart = p.balance; }
     save(); render(); closeEdit();
   }
 
@@ -856,7 +858,7 @@
 
   $('#reset').addEventListener('click', function(){
     if(state.players.length && !confirm('Neues Spiel? Alle Spieler und Buchungen werden gelöscht.')) return;
-    state = { players: [], nextId: 1, log: [], undo: [], txId: 1, presets: state.presets.slice() };
+    state = { players: [], nextId: 1, log: [], undo: [], txId: 1, presets: state.presets.slice(), lastStart: state.lastStart };
     selected = null;
     save(); render();
   });

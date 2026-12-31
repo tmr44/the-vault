@@ -1,5 +1,5 @@
 /* The Vault — service worker: cache the app shell so it loads offline */
-var CACHE = 'the-vault-v4';
+var CACHE = 'the-vault-v5';
 var SHELL = [
   './',
   './index.html',
